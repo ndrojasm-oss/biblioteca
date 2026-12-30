@@ -7,6 +7,10 @@ La app solo se conecta con tu cuenta de Google. No borra archivos.
 Un archivo solo sale si tú pulsas WhatsApp o Enviar correo.
 Esta carpeta contiene el programa, nunca tus archivos.
 
+0) SIN CUENTA
+   Toca "Elegir archivos de mi dispositivo". Las copias se guardan solo en ese navegador.
+   Los pasos 2 a 4 son para guardarlos en Google Drive y verlos en el PC y en el movil.
+
 1) PUBLICAR
    Sube todos estos ficheros a un repositorio público de GitHub llamado "biblioteca".
    En el repositorio: Settings (Ajustes) > Pages > Branch (rama): main > Save (Guardar).
