@@ -95,11 +95,13 @@ const drawer=(f,W0,H0,n)=>{const K=H0/DH,w=W0/K,G=new T.Group(),h=DH-.14,z=.3,bi
  for(const x of[-1,1])G.add(box(.06,h*.72,1.9,M.wood2,x*(w/2-.12),h*.38,z-1.05));G.add(box(w-.24,.05,1.9,M.wood2,0,.05,z-1.05));
  const r=rng(hash(f.id));for(let i=0;i<Math.min(n,14);i++){const m=box(w-.36,h*(.6+r()*.14),.045,i%3?M.page:M.manila,(r()-.5)*.05,h*.36,z-.3-i*.115);m.rotation.x=-.12-r()*.06;G.add(m)}
  return G};
-const layout=()=>{const asp=cv.clientWidth/cv.clientHeight,tall=asp<.8,N=data.files.length,nd=Math.min(12,data.folders.length),wOf=b=>Math.min(.86,.64+Math.log10(1+(b.size||0)/2e5)*.11),GAP=.03;
+const layout=()=>{const asp=cv.clientWidth/cv.clientHeight,tall=asp<.8,N=data.files.length,nd=Math.min(12,data.folders.length),GAP=.03,
+ // tamaño del libro según lo que pesa el archivo, comparado con los demás de su carpeta (0 = el más ligero, 1 = el más pesado)
+ lg=b=>Math.log10(2e3+(b.size||0)),Q=data.files.map(lg),lo=Math.min(...Q),hi=Math.max(...Q),span=Math.max(1.3,hi-lo),big=b=>Math.max(0,Math.min(1,.5+(lg(b)-(lo+hi)/2)/span)),wOf=b=>.6+big(b)*.38,hOf=b=>1.62+big(b)*1;
  // Solo cajones: grandes, ocupan la pantalla. Con archivos: un libro por archivo, tan grandes como quepan
  const only=!N&&nd>0&&!data.demo,cols=!nd?1:only?(tall?(nd<4?1:nd<9?2:3):Math.min(nd,nd<5?2:nd<10?3:4)):Math.min(nd,tall?3:6),dr=Math.ceil(nd/cols);
  let br=0,dh=DH,top=1.2,dz=0,rowsOf=null,cap=0;
- const plan=(vw,part)=>{const vh=vw/asp,t=vh*(tall?.105:.13),h=nd?Math.min(vw/cols*.62,vw*(tall?.27:.15)):0,z=nd?dr*h+.36:.12,n=Math.max(1,Math.floor((vh-t-z+.35)/PITCH)),L=vw-.3,R=[[]];let x=0;for(const b of part){const w=wOf(b)+GAP;if(x+w>L){R.push([]);x=0}R[R.length-1].push(b);x+=w}return{vw,vh,t,h,z,n,L,R,ok:R.length<=n&&vh-t-z>=PITCH*n-.4,cap:Math.floor(n*Math.floor(L/.89))}};
+ const plan=(vw,part)=>{const vh=vw/asp,t=vh*(tall?.105:.13),h=nd?Math.min(vw/cols*.62,vw*(tall?.27:.15)):0,z=nd?dr*h+.36:.12,n=Math.max(1,Math.floor((vh-t-z+.35)/PITCH)),L=vw-.3,R=[[]];let x=0;for(const b of part){const w=wOf(b)+GAP;if(x+w>L){R.push([]);x=0}R[R.length-1].push(b);x+=w}return{vw,vh,t,h,z,n,L,R,ok:R.length<=n&&vh-t-z>=PITCH*n-.4,cap:Math.floor(n*Math.floor(L/1.02))}};
  let P;if(only){VW=tall?7:7*Math.min(2.2,asp*1.25);VH=VW/asp;top=VH*(tall?.1:.12);const free=VH-top-.5;dh=Math.min(free/dr-.12,(VW-.5)/cols*(nd===1?.86:cols===1?.56:.6))}
  else{const c=tall?[4.4,5,5.8,6.6,7.4,8.4,9.4]:[7,8.5,10,12,14,16.5,19];if(data.demo){P=plan(tall?7.4:12,[])}else for(const w of c){P=plan(w,data.files);if(P.ok&&P.n>0)break}
   cap=Math.max(1,P.cap);if(!P.ok||P.R.length>P.n){P=plan(c[c.length-1],[]);cap=Math.max(1,P.cap)}else cap=Math.max(cap,N);VW=P.vw;VH=P.vh;top=P.t;dh=P.h;dz=P.z;br=P.n}
@@ -118,7 +120,7 @@ const layout=()=>{const asp=cv.clientWidth/cv.clientHeight,tall=asp<.8,N=data.fi
   const set=(b,x,row,w,h,G)=>{const it={kind:b?'book':'free',b,G,w,h,x0:x,x1:x+w,y:rowY(row),row,z:-.04-r()*.05,tw:(r()-.5)*.025,p:0,v:0,o:0,lean:0,in:calm?0:.9+r()*.5};world.add(G);items.push(it);if(b&&b.mini&&b.img)pic(b.id,b.img);return it};
   if(data.demo)for(let row=0;row<br;row++){let x=X0,run=0,st=0;while(1){if(!run){st=Math.floor(r()*FILL.length);run=2+Math.floor(r()*6)}const w=FILL[st].w;if(x+w>-X0)break;run--;set(null,x,row,w,FILL[st].h,book(w,FILL[st].h,looks[st][run%looks[st].length],plain(FILL[st].b),FILL[st].n,'f'+st));x+=w+.012}}
   else{const F=data.files.slice(data.page*cap,(data.page+1)*cap);let row=0,x=0,last=null;const lean=()=>{if(last&&L-x>.55&&items.filter(i=>i.row===last.row).length>1){const a=.12;last.lean=a;last.x0+=last.h*Math.sin(a)+.02;last.x1=last.x0+last.w}};
-   for(const b of F){const w=wOf(b),h=2.36+(hash(b.id)%5)*.05;if(x+w>L){lean();row++;x=0}last=set(b,X0+x,row,w,h,book(w,h,own(titled(b,w,h)),plain((LOOK[b.look]||LOOK.txt)[0]),NB));x+=w+GAP}lean()}}
+   for(const b of F){const w=wOf(b),h=hOf(b);if(x+w>L){lean();row++;x=0}last=set(b,X0+x,row,w,h,book(w,h,own(titled(b,w,h)),plain((LOOK[b.look]||LOOK.txt)[0]),NB));x+=w+GAP}lean()}}
  for(const it of items){it.x=(it.x0+it.x1)/2}
  sun.position.set(VW*.3,VH*.5+D*.62,D*.8);sun.target.position.set(0,VH*.46,-.6);sun.angle=Math.atan(Math.max(VW,VH)*.62/D/1.0)+.06;sun.shadow.camera.near=D*.45;sun.shadow.camera.far=D*1.7;sun.shadow.camera.updateProjectionMatrix();sun.shadow.map?.dispose();sun.shadow.map=null;
  Object.assign(state,{pages,page:data.page});cb.pages?.(pages,data.page);wake()};
