@@ -2,29 +2,21 @@
 <html lang="es"><head><meta charset="utf-8"><title>Mi biblioteca</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#0b0604">
-<!-- El navegador bloquea cualquier conexión que no sea con Google -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://www.googleapis.com https://gmail.googleapis.com https://*.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- La app no puede conectarse con ningún otro sitio -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><link rel="stylesheet" href="estilo.css">
 </head><body>
 <canvas id="c" tabindex="0" role="application" aria-label="Estantería. Usa las flechas para moverte y Entrar para abrir."></canvas>
 <div id="vig"></div><p id="load">Encendiendo la lámpara…</p>
-<header id="top"><button id="back" aria-label="Volver atrás" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><div><h1 id="tt">Mi biblioteca</h1><p id="sum"></p></div><button id="opt" aria-label="Cambiar el nombre del cajón" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13.5 6.5l4 4"/></svg></button><button id="list">Buscar</button><button class="go" id="add">Añadir</button></header>
-<div id="drop" hidden>Suelta aquí para sacarlo de este cajón</div>
+<header id="top"><button id="back" aria-label="Volver atrás" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><div><h1 id="tt">Mi biblioteca</h1><p id="sum"></p></div><button id="list">Buscar</button><button class="go" id="add">Carpeta</button></header>
 <div id="plate" aria-live="polite"><b></b><span></span></div>
 <div id="foot"><button id="prev" hidden>Anteriores</button><button id="next" hidden>Más libros</button></div>
-<div id="up" role="status" hidden><span id="upt"></span><span class="bar"><i id="upb"></i></span></div>
 <div id="msg" role="alert" hidden></div>
-<input type="file" id="pick" multiple hidden><input type="file" id="pickdir" webkitdirectory multiple hidden><input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<div id="start" hidden></div>
+<input type="file" id="pickdir" webkitdirectory multiple hidden>
+<div id="none" hidden><p>Elige una carpeta de tu dispositivo y la verás aquí como un cajón. La app solo la muestra: no copia ni cambia nada.</p><button id="nb">Elegir carpeta</button></div>
 <dialog id="sheet" aria-label="Buscar archivos"><div class="find"><input id="q" type="search" placeholder="Buscar archivo" aria-label="Buscar"><button id="shut">Cerrar</button><div class="chips" id="chips"></div></div><div id="rows"></div>
-<div class="set"><label class="ck"><input type="checkbox" id="lite"> Modo ligero: menos efectos y batería</label><span id="acc"></span><span class="btns"><button id="chg">Cambiar de carpeta</button><button id="out">Salir de esta cuenta</button></span></div></dialog>
-<dialog id="dlg" aria-label="Archivo"></dialog><dialog id="sh" aria-label="Compartir"></dialog><dialog id="id" aria-label="Elegir emblema"></dialog><dialog id="sc" aria-label="Escanear"></dialog><dialog id="cf" aria-label="Elegir carpeta"></dialog>
-<dialog id="add2" aria-label="Añadir"><div class="card"><h2>¿Qué quieres guardar?</h2><p id="where"></p><button class="go" id="a-files">Elegir archivos o fotos</button><button id="a-scan">Escanear un papel</button><button id="a-dir">Una carpeta entera</button><button id="a-box">Un cajón nuevo</button><div class="end"><span></span><button id="a-x">Cancelar</button></div></div></dialog>
-<dialog id="ed" aria-label="Datos del archivo"><form id="form"><h2>Datos del archivo</h2>
-<label class="wide">Nombre<input id="f-n" required maxlength="140"></label><label class="wide">Lugar<select id="f-d"></select></label>
-<label class="wide">Notas<textarea id="f-nt" rows="3" maxlength="4000"></textarea></label>
-<div class="btns"><button class="go" id="ok">Guardar</button><button type="button" id="cancel">Cancelar</button></div></form></dialog>
-<dialog id="dd" aria-label="Nombre"><form id="dform"><h2 id="dt"></h2><label class="wide"><span id="dl"></span><input id="d-n" required maxlength="140"></label><label class="wide" id="dpl">Está dentro de<select id="d-p"></select></label><div class="btns"><button class="go" id="dok">Guardar</button><button type="button" id="dcancel">Cancelar</button></div></form></dialog>
+<div class="set"><div id="fold" class="set0"></div><label class="ck"><input type="checkbox" id="lite"> Modo ligero: menos efectos y batería</label><span>Esta app solo muestra tus carpetas. No copia, no cambia y no borra ningún archivo.</span></div></dialog>
+<dialog id="dlg" aria-label="Archivo"></dialog><dialog id="sh" aria-label="Compartir"></dialog><dialog id="id" aria-label="Elegir emblema"></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="config.js"></script><script src="three.min.js"></script><script src="icons.js"></script><script src="shelf.js"></script><script src="drive.js"></script><script src="local.js"></script><script src="scan.js"></script><script src="app.js"></script>
+<script src="three.min.js"></script><script src="icons.js"></script><script src="shelf.js"></script><script src="local.js"></script><script src="app.js"></script>
 </body></html>

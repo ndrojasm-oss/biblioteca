@@ -2,7 +2,7 @@
 // Uso: Shelf.start(canvas, {hover, tap, ready}) y Shelf.set({files, folders, open, page})
 window.Shelf=(()=>{
 const T=window.THREE,PITCH=3.02,BOARD=.2,DH=1.42,S=300,TAU=Math.PI*2;
-let R,scene,cam,sun,glow,cv,cb,tex={},world,items=[],drawers=[],rows=[],M={},act=null,opened=null,raf=0,last=0,VW=7,VH=16,D=20,data={files:[],folders:[],open:'',page:0},env,mott,holes,looks=[],calm=false,sway=0,swayT=0,junk=[];
+let R,scene,cam,sun,glow,cv,cb,tex={},world,items=[],drawers=[],rows=[],M={},act=null,opened=null,raf=0,last=0,VW=7,VH=16,D=20,data={files:[],folders:[],open:'',page:0,demo:true},env,mott,holes,looks=[],calm=false,sway=0,swayT=0,junk=[];
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},
 hash=s=>[...String(s)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261),
 mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);return[c,c.getContext('2d')]};
@@ -84,45 +84,41 @@ const book=(w,h,mat,leatherM,bands,key)=>{const G=new T.Group(),d=1.62,k=key||Ma
 const plain=c=>M['p'+c]||(M['p'+c]=new T.MeshStandardMaterial({color:new T.Color(c).multiplyScalar(.75),roughness:.62,normalMap:tex.ln,normalScale:new T.Vector2(.45,.45),envMapIntensity:.6}));
 const drop=o=>{o.traverse(m=>{if(m.isMesh&&m.material.userData.own){for(const k of['map','roughnessMap'])m.material[k]?.dispose();m.material.dispose()}})};
 const own=m=>{m.userData.own=1;return m};
-const drawer=(f,w,n)=>{const G=new T.Group(),h=DH-.14,z=.3;
+const drawer=(f,W0,H0,n)=>{const K=H0/DH,w=W0/K,G=new T.Group(),h=DH-.14,z=.3,big=K>1.45,S=big?620:300;G.scale.setScalar(K);G.userData.k=K;
  G.add(box(w-.08,h,.14,M.front,0,h/2,z-.07));const rim=.07;
  for(const[a,b,x,y]of[[w-.22,rim,0,h-.13],[w-.22,rim,0,.13],[rim,h-.2,-w/2+.15,h/2],[rim,h-.2,w/2-.15,h/2]])G.add(box(a,b,.05,M.wood2,x,y,z+.015));
- const lw=Math.min(w-.6,1.62),lh=.46,W=lw*S,H=lh*S,[c,g]=mk(W,H);g.fillStyle='#e6d6b2';g.fillRect(0,0,W,H);g.globalCompositeOperation='multiply';g.globalAlpha=.3;g.drawImage(mott,0,0,W*1.4,W*1.4);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#2a1509';g.textAlign='center';g.textBaseline='middle';
- let s=96,t=f.n;do{g.font=`700 ${s-=3}px "Cormorant Garamond",Georgia,serif`}while(s>48&&g.measureText(t).width>W-50);while(t.length>2&&g.measureText(t+(t===f.n?'':'…')).width>W-40)t=t.slice(0,-1);g.fillText(t===f.n?t:t.trim()+'…',W/2,H*.53);
+ const lw=Math.min(w-.6,big?1.9:1.62),lh=big?.6:.46,W=lw*S,H=lh*S,[c,g]=mk(W,H);g.fillStyle='#e6d6b2';g.fillRect(0,0,W,H);g.globalCompositeOperation='multiply';g.globalAlpha=.3;g.drawImage(mott,0,0,W*1.4,W*1.4);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#2a1509';g.textAlign='center';g.textBaseline='middle';
+ let s=big?170:96,t=f.n;do{g.font=`700 ${s-=3}px "Cormorant Garamond",Georgia,serif`}while(s>(big?90:48)&&g.measureText(t).width>W-50);while(t.length>2&&g.measureText(t+(t===f.n?'':'…')).width>W-40)t=t.slice(0,-1);g.fillText(t===f.n?t:t.trim()+'…',W/2,H*(big?.4:.53));if(big&&f.info){g.font='400 62px "Alegreya Sans",sans-serif';g.fillText(f.info,W/2,H*.76)}
  const lab=new T.Mesh(M.plane,own(new T.MeshStandardMaterial({map:tx(c,1),roughness:.9,envMapIntensity:.3})));lab.scale.set(lw,lh,1);lab.position.set(0,h*.66,z+.012);lab.receiveShadow=true;G.add(lab);
  for(const[a,b,x,y]of[[lw+.12,.06,0,lh/2+.02],[lw+.12,.06,0,-lh/2-.02],[.06,lh+.08,-lw/2-.02,0],[.06,lh+.08,lw/2+.02,0]])G.add(box(a,b,.05,M.brass,x,h*.66+y,z+.025));
- const kn=new T.Mesh(M.knob,M.brass);kn.position.set(0,h*.26,z);kn.castShadow=true;G.add(kn);
+ for(const kx of w>3?[-w*.3,w*.3]:[0]){const kn=new T.Mesh(M.knob,M.brass);kn.position.set(kx,h*(w>3?.5:.24),z);kn.castShadow=true;G.add(kn)}
  for(const x of[-1,1])G.add(box(.06,h*.72,1.9,M.wood2,x*(w/2-.12),h*.38,z-1.05));G.add(box(w-.24,.05,1.9,M.wood2,0,.05,z-1.05));
  const r=rng(hash(f.id));for(let i=0;i<Math.min(n,14);i++){const m=box(w-.36,h*(.6+r()*.14),.045,i%3?M.page:M.manila,(r()-.5)*.05,h*.36,z-.3-i*.115);m.rotation.x=-.12-r()*.06;G.add(m)}
  return G};
-const layout=()=>{const asp=cv.clientWidth/cv.clientHeight,cols=asp<.72?3:asp<1.15?4:7,nd=Math.min(12,data.folders.length),dr=Math.max(asp<.72?2:1,Math.ceil(nd/cols)),br=asp<.72?(dr>2?3:4):asp<1.15?3:2;
- const dz=dr*DH+.16,top=asp<.72?1.45:1.25;VH=br*PITCH+dz+top;VW=VH*asp;
+const layout=()=>{const asp=cv.clientWidth/cv.clientHeight,tall=asp<.8,N=data.files.length,nd=Math.min(12,data.folders.length),wOf=b=>Math.min(.86,.64+Math.log10(1+(b.size||0)/2e5)*.11),GAP=.03;
+ // Solo cajones: grandes, ocupan la pantalla. Con archivos: un libro por archivo, tan grandes como quepan
+ const only=!N&&nd>0&&!data.demo,cols=!nd?1:only?(tall?(nd<4?1:nd<9?2:3):Math.min(nd,nd<5?2:nd<10?3:4)):Math.min(nd,tall?3:6),dr=Math.ceil(nd/cols);
+ let br=0,dh=DH,top=1.2,dz=0,rowsOf=null,cap=0;
+ const plan=(vw,part)=>{const vh=vw/asp,t=vh*(tall?.105:.13),h=nd?Math.min(vw/cols*.62,vw*(tall?.27:.15)):0,z=nd?dr*h+.36:.12,n=Math.max(1,Math.floor((vh-t-z+.35)/PITCH)),L=vw-.3,R=[[]];let x=0;for(const b of part){const w=wOf(b)+GAP;if(x+w>L){R.push([]);x=0}R[R.length-1].push(b);x+=w}return{vw,vh,t,h,z,n,L,R,ok:R.length<=n&&vh-t-z>=PITCH*n-.4,cap:Math.floor(n*Math.floor(L/.89))}};
+ let P;if(only){VW=tall?7:7*Math.min(2.2,asp*1.25);VH=VW/asp;top=VH*(tall?.1:.12);const free=VH-top-.5;dh=Math.min(free/dr-.12,(VW-.5)/cols*(nd===1?.86:cols===1?.56:.6))}
+ else{const c=tall?[4.4,5,5.8,6.6,7.4,8.4,9.4]:[7,8.5,10,12,14,16.5,19];if(data.demo){P=plan(tall?7.4:12,[])}else for(const w of c){P=plan(w,data.files);if(P.ok&&P.n>0)break}
+  cap=Math.max(1,P.cap);if(!P.ok||P.R.length>P.n){P=plan(c[c.length-1],[]);cap=Math.max(1,P.cap)}else cap=Math.max(cap,N);VW=P.vw;VH=P.vh;top=P.t;dh=P.h;dz=P.z;br=P.n}
  cam.aspect=asp;cam.fov=36;D=VH/2/Math.tan(18*Math.PI/180);cam.far=D+20;cam.near=1;cam.updateProjectionMatrix();cam.userData.y=VH/2-.12;
  if(world){scene.remove(world);drop(world)}world=new T.Group();scene.add(world);items=[];drawers=[];act=null;opened=null;held=over=null;fresh=true;
- const WW=VW+6;const wood=(w,m)=>{m.map.repeat.x=1;return m};
- const back=new T.Mesh(M.plane,M.back);back.scale.set(WW,VH+6,1);back.position.set(0,VH/2,-2.15);back.receiveShadow=true;world.add(back);
- const base=dz;
- for(let i=0;i<=br;i++){const y=base+i*PITCH;world.add(box(WW,BOARD,2.6,M.wood,0,y-BOARD/2,-.95));{const k=new T.Mesh(M.plane,M.dark||(M.dark=new T.MeshBasicMaterial({color:'#020100'})));k.scale.set(WW,1,1);k.position.set(0,y-.7,-2.1);if(i&&i<=br)world.add(k)}const n=new T.Mesh(M.nose,M.wood);n.scale.set(1,WW,1);n.rotation.z=Math.PI/2;n.position.set(0,y-BOARD/2,.35);n.castShadow=n.receiveShadow=true;world.add(n)}
- // cajones
- const uw=Math.min(VW-.1,cols*2.7),cw=uw/cols;world.add(box(WW,.16,2.4,M.wood,0,.02,-.98));
- for(let i=0;i<dr*cols;i++){const q=i%cols,r=Math.floor(i/cols),x=-uw/2+cw*(q+.5),y=dz-BOARD-(r+1)*DH+.02+.12;const f=data.folders[i],ghost=!f&&i>=nd;
-  if(!ghost){const G=drawer(f,cw,(f.count||0)+(f.subs||0));G.position.set(x,y,0);world.add(G);const it={kind:'drawer',f,G,x0:x-cw/2,x1:x+cw/2,y0:y-.05,y1:y+DH-.05,x,y,h:DH-.14,p:0,v:0,row:br+r};drawers.push(it)}
-  else world.add(box(cw-.08,DH-.14,.14,M.front,x,y+(DH-.14)/2,.2));}
- for(const s of[-1,1])if(VW>uw)world.add(box((WW-uw)/2,dz,.14,M.front,s*(uw/2+(WW-uw)/4),dz/2-.1,.2));
- // libros
- const X0=-VW/2+.1,X1=VW/2-.1,L=X1-X0,wOf=b=>Math.min(.86,.64+Math.log10(1+(b.size||0)/2e5)*.11),cap=Math.max(6,Math.floor(br*L/.8)),pages=Math.max(1,Math.ceil(data.files.length/cap));
- data.page=Math.min(data.page,pages-1);const F=data.files.slice(data.page*cap,(data.page+1)*cap);
- const room=br*L-F.reduce((a,b)=>a+wOf(b)+.02,0)-br*.5,gap=F.length?Math.min(1.9,Math.max(0,room/(F.length+1))):0;
- const r=rng(hash(data.open)+data.page*77+5);let row=0,x=X0,run=0,st=0,sc=1,prev=-1,fi=0,owed=F.length?gap*.6:0;
- const rowY=i=>base+(br-1-i)*PITCH;let lastIt=null;
- const nextRow=()=>{if(lastIt&&!lastIt.b&&X1-x>.45){const a=.13+r()*.09;lastIt.lean=a;lastIt.x0+=lastIt.h*Math.sin(a)+.02;lastIt.x1=lastIt.x0+lastIt.w}row++;x=X0;lastIt=null;run=0};
- while(row<br){const b=fi<F.length&&owed<=0?F[fi]:null;let w,h,G;
-  if(b){w=wOf(b);h=2.36+(hash(b.id)%5)*.05}else{if(!run){do st=Math.floor(r()*FILL.length);while(st===prev);prev=st;run=2+Math.floor(r()*6);sc=.93+r()*.12}w=FILL[st].w;h=FILL[st].h*sc}
-  if(x+w>X1){if(b||r()<.5||X1-x<.4){nextRow();continue}w=0}
-  if(!w){nextRow();continue}
-  if(b){fi++;owed=gap;const m=own(titled(b,w,h));G=book(w,h,m,plain((LOOK[b.look]||LOOK.txt)[0]),NB)}
-  else{run--;owed-=w;G=book(w,h,looks[st][Math.floor(r()*looks[st].length)],plain(FILL[st].b),FILL[st].n,'f'+st+'|'+h.toFixed(3))}
-    const it={kind:b?'book':'free',b,G,w,h,x0:x,x1:x+w,y:rowY(row),row,z:-.04-r()*.07,tw:(r()-.5)*.03,p:0,v:0,o:0,lean:0,in:calm?0:.9+r()*.5};G.userData.key&&0;world.add(G);items.push(it);lastIt=it;if(b&&b.mini&&b.img)pic(b.id,b.img);x+=w+.006+r()*.012}
+ const WW=VW+6,ledge=y=>{world.add(box(WW,BOARD,2.6,M.wood,0,y-BOARD/2,-.95));const n=new T.Mesh(M.nose,M.wood);n.scale.set(1,WW,1);n.rotation.z=Math.PI/2;n.position.set(0,y-BOARD/2,.35);n.castShadow=n.receiveShadow=true;world.add(n)};
+ const pages=Math.max(1,only||!N?1:Math.ceil(N/cap));data.page=Math.min(data.page,pages-1);
+ const put=(f,x,y,w,h,row)=>{const G=drawer(f,w,h,(f.count||0)+(f.subs||0));G.position.set(x,y,0);world.add(G);const k=h/DH;drawers.push({kind:'drawer',f,G,x0:x-w/2,x1:x+w/2,y0:y,y1:y+h,x,y,h:h-.14*k,p:0,v:0,row})};
+ if(only){world.add(box(WW,VH+8,.2,M.panel,0,VH/2,-.12));const g=.12,H=dr*(dh+g),y1=(VH-top)/2+H/2,cw=Math.min((VW-.5)/cols,dh*2.6);ledge(y1+.32);ledge(y1-H-.02);
+  for(let i=0;i<nd;i++){const q=i%cols,rw=Math.floor(i/cols),inRow=Math.min(cols,nd-rw*cols);put(data.folders[i],(q-(inRow-1)/2)*cw,y1-(rw+1)*(dh+g)+g+.02,cw-.08,dh,rw)}}
+ else{const back=new T.Mesh(M.plane,M.back);back.scale.set(WW,VH+6,1);back.position.set(0,VH/2,-2.15);back.receiveShadow=true;world.add(back);
+  const pt=(VH-top-dz)/br>PITCH+.5?PITCH+Math.min(.5,((VH-top-dz)/br-PITCH)*.6):PITCH;state.pitch=pt;
+  for(let i=0;i<=br;i++){const y=dz+i*pt;ledge(y);if(i){const k=new T.Mesh(M.plane,M.dark||(M.dark=new T.MeshBasicMaterial({color:'#020100'})));k.scale.set(WW,1,1);k.position.set(0,y-.7,-2.1);world.add(k)}}
+  if(nd){const uw=VW-.1,cw=uw/cols;world.add(box(WW,dz,.1,M.panel,0,dz/2-.2,.02));for(let i=0;i<nd;i++){const rw=Math.floor(i/cols);put(data.folders[i],-uw/2+cw*(i%cols+.5),dz-BOARD-(rw+1)*dh-.08,cw-.06,dh-.04,br+rw)}}
+  const X0=-VW/2+.15,L=VW-.3,r=rng(hash(data.open)+data.page*77+5),rowY=i=>dz+(br-1-i)*pt;
+  const set=(b,x,row,w,h,G)=>{const it={kind:b?'book':'free',b,G,w,h,x0:x,x1:x+w,y:rowY(row),row,z:-.04-r()*.05,tw:(r()-.5)*.025,p:0,v:0,o:0,lean:0,in:calm?0:.9+r()*.5};world.add(G);items.push(it);if(b&&b.mini&&b.img)pic(b.id,b.img);return it};
+  if(data.demo)for(let row=0;row<br;row++){let x=X0,run=0,st=0;while(1){if(!run){st=Math.floor(r()*FILL.length);run=2+Math.floor(r()*6)}const w=FILL[st].w;if(x+w>-X0)break;run--;set(null,x,row,w,FILL[st].h,book(w,FILL[st].h,looks[st][run%looks[st].length],plain(FILL[st].b),FILL[st].n,'f'+st));x+=w+.012}}
+  else{const F=data.files.slice(data.page*cap,(data.page+1)*cap);let row=0,x=0,last=null;const lean=()=>{if(last&&L-x>.55&&items.filter(i=>i.row===last.row).length>1){const a=.12;last.lean=a;last.x0+=last.h*Math.sin(a)+.02;last.x1=last.x0+last.w}};
+   for(const b of F){const w=wOf(b),h=2.36+(hash(b.id)%5)*.05;if(x+w>L){lean();row++;x=0}last=set(b,X0+x,row,w,h,book(w,h,own(titled(b,w,h)),plain((LOOK[b.look]||LOOK.txt)[0]),NB));x+=w+GAP}lean()}}
  for(const it of items){it.x=(it.x0+it.x1)/2}
  sun.position.set(VW*.3,VH*.5+D*.62,D*.8);sun.target.position.set(0,VH*.46,-.6);sun.angle=Math.atan(Math.max(VW,VH)*.62/D/1.0)+.06;sun.shadow.camera.near=D*.45;sun.shadow.camera.far=D*1.7;sun.shadow.camera.updateProjectionMatrix();sun.shadow.map?.dispose();sun.shadow.map=null;
  Object.assign(state,{pages,page:data.page});cb.pages?.(pages,data.page);wake()};
@@ -141,7 +137,7 @@ const place=dt=>{let busy=false;const A=act;
   const ot=it===opened&&it.kind!=='drawer'?1:0;if((it.o||0)!==ot){const s=calm?1:dt/.6;it.o=ot?Math.min(1,it.o+s):Math.max(0,it.o-s*1.3);busy=true}
   if(Math.abs(t-it.p)>.002||Math.abs(it.v)>.01)busy=true;
   const G=it.G,p=it.p;
-  if(it.kind==='drawer'){G.position.z=p*1.2;continue}
+  if(it.kind==='drawer'){G.position.z=p*Math.min(1.9,1.2*G.userData.k);continue}
   if(it===held&&hp){const g=new T.Vector3(hp.x,hp.y-it.h*.55,hp.z);G.position.lerp(g,calm?1:Math.min(1,dt*16));G.rotation.set(.12,-.3,.05);G.userData.P.visible=true;it.rel=1;it.from=G.position.clone();if(G.position.distanceTo(g)>.01)busy=true;continue}
   const e=it.o*it.o*(3-2*it.o),inn=Math.min(1,it.in);
   const px=it.lean?it.x0+it.w/2*Math.cos(it.lean):it.x,py=it.y+(it.lean?Math.sin(it.lean)*it.w/2:0),pz=it.z+p*1.35-inn*inn*1.1;
@@ -156,10 +152,10 @@ const plateAt=()=>{if(held)return;if(!act){cb.hover(null);return}const it=act,v=
 const tick=t=>{raf=0;const dt=Math.min(.034,(t-last)/1000||.016);last=t;const b=place(dt);R.shadowMap.needsUpdate=!lite||!b||fresh;fresh=false;if(dt>=.034){slow++}seen++;if(seen>=60){if(!lite&&slow>45)cb.slow?.();seen=slow=0}R.render(scene,cam);if(act)plateAt();if(b)raf=requestAnimationFrame(tick);else last=0};
 const wake=()=>{if(!raf&&R){last=performance.now();raf=requestAnimationFrame(tick)}};
 const pick=(cx,cy)=>{const r=cv.getBoundingClientRect(),v=new T.Vector3((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2,.5).unproject(cam).sub(cam.position);const k=(.15-cam.position.z)/v.z,x=cam.position.x+v.x*k,y=cam.position.y+v.y*k;swayT=Math.max(-.9,Math.min(.9,x*.16));
- const d=drawers.find(d=>x>=d.x0&&x<d.x1&&y>=d.y0&&y<d.y1);if(d)return d;let best=null,bd=9;for(const i of items)if(y>=i.y-BOARD&&y<i.y+PITCH-BOARD){const q=x<i.x0?i.x0-x:x>i.x1?x-i.x1:0;if(q<bd){bd=q;best=i}}return bd<1?best:null};
+ const d=drawers.find(d=>x>=d.x0&&x<d.x1&&y>=d.y0&&y<d.y1);if(d)return d;let best=null,bd=9;for(const i of items)if(y>=i.y-BOARD&&y<i.y+(state.pitch||PITCH)-BOARD){const q=x<i.x0?i.x0-x:x>i.x1?x-i.x1:0;if(q<bd){bd=q;best=i}}return bd<.3?best:null};
 const focus=(it,quiet)=>{if(it===act)return;act=it;if(it&&!quiet)try{navigator.vibrate?.(7)}catch{}if(!it)cb.hover(null);wake()};
 const events=()=>{let dn=null,mv=false,lp;
- cv.addEventListener('pointerdown',e=>{if(opened)return;dn={x:e.clientX,y:e.clientY};mv=false;try{cv.setPointerCapture(e.pointerId)}catch{}focus(pick(e.clientX,e.clientY),true);clearTimeout(lp);const it=act;if(it?.b&&cb.drop)lp=setTimeout(()=>{if(dn&&!mv&&act===it&&!opened){held=it;try{navigator.vibrate?.(25)}catch{}drag(e)}},e.pointerType==='mouse'?260:430)});
+ cv.addEventListener('pointerdown',e=>{if(opened)return;dn={x:e.clientX,y:e.clientY};mv=false;try{cv.setPointerCapture(e.pointerId)}catch{}focus(pick(e.clientX,e.clientY),true);clearTimeout(lp);const it=act;if(it?.b&&cb.drop&&cb.canDrag?.()!==false)lp=setTimeout(()=>{if(dn&&!mv&&act===it&&!opened){held=it;try{navigator.vibrate?.(25)}catch{}drag(e)}},e.pointerType==='mouse'?260:430)});
  cv.addEventListener('pointermove',e=>{if(held){drag(e);return}if(opened||(!dn&&e.pointerType==='touch'))return;if(dn&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>9){mv=true;clearTimeout(lp)}focus(pick(e.clientX,e.clientY),!dn);wake()});
  const end=()=>{const h=held,o=over;held=over=null;dn=null;focus(null);cb.drop(h,o);wake()};
  cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -177,10 +173,10 @@ const start=async(canvas,c)=>{cv=canvas;cb=c;calm=matchMedia('(prefers-reduced-m
  tex.ln=map(ln,0,.5,2.1);
  const wood=(x,y,col,rot)=>{const a=map(wo,1,x,y),b=map(wn,0,x,y);if(rot)for(const t of[a,b])t.rotation=Math.PI/2;return new T.MeshStandardMaterial({map:a,normalMap:b,color:col,roughness:.48,normalScale:new T.Vector2(.22,.22),envMapIntensity:.55})};
  M={box:new T.BoxGeometry(1,1,1),plane:new T.PlaneGeometry(1,1),nose:new T.CylinderGeometry(BOARD/2,BOARD/2,1,14,1),page:new T.MeshStandardMaterial({color:'#d8c49a',roughness:.95,envMapIntensity:.3}),manila:new T.MeshStandardMaterial({color:'#b98f4e',roughness:.9,envMapIntensity:.3}),brass:new T.MeshStandardMaterial({color:'#c9973f',metalness:1,roughness:.3,envMapIntensity:1.5}),
-  wood:wood(1.6,.5,'#a89880'),front:wood(.45,.42,'#94836e'),wood2:wood(.4,.06,'#7d6c58'),back:wood(2,2,'#0b0705',1)};
+  wood:wood(1.6,.5,'#a89880'),front:wood(.45,.42,'#94836e'),wood2:wood(.4,.06,'#7d6c58'),panel:wood(1.1,1.5,'#40372e'),back:wood(2,2,'#0b0705',1)};
  M.wood.map.wrapS=T.MirroredRepeatWrapping;
  {const pts=[[0,.19],[.06,.185],[.105,.15],[.11,.11],[.07,.07],[.05,.04],[.06,.015],[.1,0]].reverse().map(a=>new T.Vector2(a[0]*1.25,a[1]*1.25));M.knob=new T.LatheGeometry(pts,24);M.knob.rotateX(Math.PI/2)}
- scene=new T.Scene();scene.background=new T.Color('#060302');cam=new T.PerspectiveCamera();
+ M.panel.normalScale.set(.08,.08);M.panel.roughness=.7;scene=new T.Scene();scene.background=new T.Color('#060302');cam=new T.PerspectiveCamera();
  {const e=new T.Scene();e.background=new T.Color('#0a0503');const q=(w,h,x,y,z,c,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};q(5,3,3,6,5,'#ffd59a',11);q(2,6,-7,1,4,'#ff9d4d',2.6);q(9,2,0,-5,6,'#5a2a12',1.6);q(1.2,5,6,0,7,'#ffe6c0',4);const g=new T.PMREMGenerator(R);env=g.fromScene(e,.03).texture;scene.environment=env}
  scene.add(new T.HemisphereLight('#ffdcae','#1a0c06',.38));
  sun=new T.SpotLight('#ffdcb4',6.6,0,.6,.75,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.012;sun.shadow.radius=3;scene.add(sun,sun.target);
